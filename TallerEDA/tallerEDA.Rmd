@@ -1,0 +1,604 @@
+---
+title: "Taller de Análisis Exploratorio de Datos (EDA) con R Studio"
+subtitle: "Predicción del Rendimiento Académico Estudiantil"
+author: "Isaac Rodríguez, Sebastián Calvo"
+date: "III Cuatrimestre 2025"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    theme: flatly
+    code_folding: show
+  pdf_document:
+    toc: true
+    latex_engine: xelatex
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE,
+                      out.width = '90%', fig.height = 6, fig.align = "center")
+```
+
+# 1. Introducción al Taller
+
+## 1.1 Objetivo General
+
+En este taller práctico, se trabajará con un conjunto de datos real que contiene registros académicos de 2000 estudiantes. El estudiante aprenderá a realizar un Análisis Exploratorio de Datos (EDA) utilizando R Studio, desde la importación de datos hasta la construcción de un modelo de regresión lineal simple.
+
+## 1.2 ¿Qué es el EDA?
+
+El Análisis Exploratorio de Datos (EDA) es el proceso de examinar y resumir las características principales de un conjunto de datos. Sus objetivos son:
+
+- Comprender la estructura y contenido de los datos
+- Detectar errores, valores faltantes o atípicos
+- Calcular estadísticas descriptivas (media, mediana, moda, etc.)
+- Visualizar patrones mediante gráficos
+- Verificar supuestos estadísticos (como la normalidad)
+- Identificar relaciones entre variables
+
+---
+
+# 2. Configuración del Entorno de Trabajo
+```{r configuracion}
+# Limpiar el entorno de trabajo
+rm(list = ls())
+
+# Instalar paquetes necesarios (ejecutar solo UNA VEZ - descomentar si es necesario)
+# install.packages("ggplot2")
+# install.packages("dplyr")
+# install.packages("corrplot")
+# install.packages("reshape2")
+
+# Cargar las librerías
+library(ggplot2)
+library(dplyr)
+library(corrplot)
+library(reshape2)
+
+# Mostrar números sin notación científica
+options(scipen = 999)
+```
+
+---
+
+# 3. Importación y Exploración Inicial
+```{r importar_explorar}
+# Importar el dataset (ajustar nombre según corresponda)
+datos <- read.csv("Final_Marks_Data.csv")
+
+# Verificar que se cargó correctamente
+cat("El dataset tiene", nrow(datos), "filas y", ncol(datos), "columnas\n\n")
+```
+
+## **ACTIVIDAD 1: Dimensiones del Dataset**
+- Número de filas: **2000**
+- Número de columnas: **7**
+```{r exploracion_inicial}
+# Ver las primeras 6 filas
+head(datos)
+
+# Ver las últimas 6 filas
+tail(datos)
+
+# Ver estructura: tipos de variables
+str(datos)
+
+# Ver nombres de las columnas
+names(datos)
+
+# Resumen estadístico general
+summary(datos)
+```
+
+## **ACTIVIDAD 2: Estructura de Datos**
+1. Variables numéricas: **6** (Attendance_Rate, Internal_Test_1, Internal_Test_2, Assignment_Avg, Study_Hours_Per_Day, Final_Exam_Mark)
+2. Variables de texto: **0** (Student_ID es numérico/entero)
+
+## **ACTIVIDAD 3: Estadísticas de Final_Exam_Mark**
+- Mínimo: **35.84**
+- Máximo: **99.81**
+- Mediana: **68.32**
+- Media: **68.37**
+
+---
+
+# 4. Limpieza y Preparación de Datos
+```{r limpieza}
+# Renombrar las columnas a español
+colnames(datos) <- c(
+  "ID", "Asistencia", "Examen_Interno_1", "Examen_Interno_2", 
+  "Promedio_Tareas", "Horas_Estudio", "Nota_Final"
+)
+
+# Verificar los nuevos nombres
+cat("Nombres actualizados:\n")
+names(datos)
+
+# Verificar valores faltantes
+cat("\n\nValores faltantes por columna:\n")
+print(colSums(is.na(datos)))
+cat("\nTotal de valores faltantes:", sum(is.na(datos)), "\n")
+```
+
+## **ACTIVIDAD 4: Valores Faltantes**
+- ¿Existen valores faltantes?: **No**
+- ¿En cuáles variables?: **Ninguna**
+
+---
+
+# 5. Estadística Descriptiva: Nota del Examen Final
+```{r estadistica_descriptiva}
+cat("=== MEDIDAS DE TENDENCIA CENTRAL ===\n")
+
+# MEDIA (promedio)
+media <- mean(datos$Nota_Final)
+cat("Media:", round(media, 2), "\n")
+
+# MEDIANA (valor central)
+mediana <- median(datos$Nota_Final)
+cat("Mediana:", round(mediana, 2), "\n")
+
+# MODA (valor más frecuente)
+tabla_freq <- table(round(datos$Nota_Final, 0))
+moda <- as.numeric(names(tabla_freq)[which.max(tabla_freq)])
+cat("Moda:", moda, "\n\n")
+
+cat("=== MEDIDAS DE DISPERSIÓN ===\n")
+
+# VARIANZA
+varianza <- var(datos$Nota_Final)
+cat("Varianza:", round(varianza, 2), "\n")
+
+# DESVIACIÓN ESTÁNDAR
+desv_est <- sd(datos$Nota_Final)
+cat("Desviación Estándar:", round(desv_est, 2), "\n")
+
+# CUARTILES
+cuartiles <- quantile(datos$Nota_Final, probs = c(0.25, 0.50, 0.75))
+cat("Q1 (25%):", round(cuartiles[1], 2), "\n")
+cat("Q2 (50%):", round(cuartiles[2], 2), "\n")
+cat("Q3 (75%):", round(cuartiles[3], 2), "\n")
+
+# RANGO
+rango <- max(datos$Nota_Final) - min(datos$Nota_Final)
+cat("Rango:", round(rango, 2), "\n")
+```
+
+## **ACTIVIDAD 5: Medidas de Tendencia Central**
+- Media: **68.37**
+- Mediana: **68.32**
+- Moda: **69**
+
+## **ACTIVIDAD 6: Medidas de Dispersión**
+- Varianza: **147.16**
+- Desviación Estándar: **12.13**
+- Q1: **60.15**, Q2: **68.32**, Q3: **76.54**
+- Rango: **63.97**
+
+---
+
+# 6. Visualización de Datos
+
+## 6.1 Gráfico de Pastel: Categorías de Rendimiento
+```{r grafico_pastel, fig.cap="Distribución porcentual del rendimiento académico"}
+# Crear categorías de rendimiento
+datos$Rendimiento <- cut(datos$Nota_Final,
+                         breaks = c(0, 60, 70, 80, 90, 100),
+                         labels = c("Reprobado", "Suficiente", "Bueno", 
+                                   "Muy Bueno", "Excelente"),
+                         include.lowest = TRUE)
+
+# Contar estudiantes por categoría
+frecuencias <- table(datos$Rendimiento)
+porcentajes <- round(prop.table(frecuencias) * 100, 1)
+
+# Crear etiquetas con porcentajes
+etiquetas <- paste(names(frecuencias), "\n", porcentajes, "%", sep = "")
+
+# Definir colores
+colores <- c("#FF6B6B", "#FFA94D", "#FFD93D", "#6BCB77", "#4D96FF")
+
+# Crear gráfico de pastel
+pie(frecuencias, labels = etiquetas, col = colores,
+    main = "Distribución del Rendimiento Académico")
+```
+
+**Interpretación:** El gráfico muestra que la mayoría de estudiantes (36.6%) tiene rendimiento "Suficiente" (60-70). Solo 13.5% reprueba.
+
+## **ACTIVIDAD 7: Análisis del Gráfico de Pastel**
+1. Categoría más frecuente: **Suficiente (36.6%)**
+2. Porcentaje de reprobados: **13.5%**
+
+---
+
+## 6.2 Diagrama de Barras: Nivel de Asistencia
+```{r barras_asistencia, fig.cap="Distribución de estudiantes por nivel de asistencia"}
+# Crear categorías de asistencia
+datos$Nivel_Asistencia <- cut(datos$Asistencia,
+                              breaks = c(0, 60, 75, 90, 100),
+                              labels = c("Bajo", "Regular", "Bueno", "Excelente"),
+                              include.lowest = TRUE)
+
+# Contar frecuencias
+freq_asistencia <- table(datos$Nivel_Asistencia)
+
+# Gráfico de barras horizontales
+barplot(freq_asistencia, horiz = TRUE,
+        col = c("#FF6B6B", "#FFA94D", "#6BCB77", "#4D96FF"),
+        main = "Estudiantes por Nivel de Asistencia",
+        xlab = "Número de Estudiantes",
+        ylab = "Nivel de Asistencia",
+        las = 1)
+```
+
+**Interpretación:** La mayoría de estudiantes tiene buena o excelente asistencia. Muy pocos tienen asistencia baja.
+
+## **ACTIVIDAD 8: Análisis del Diagrama de Barras**
+1. Estudiantes con asistencia Excelente: **528**
+2. Nivel con menos estudiantes: **Bajo (158)**
+
+---
+
+## 6.3 Diagrama de Cajas: Exámenes Internos
+```{r boxplot_examenes, fig.cap="Comparación de distribuciones de ambos exámenes internos"}
+# Crear diagrama de cajas
+boxplot(datos$Examen_Interno_1, datos$Examen_Interno_2,
+        names = c("Examen Interno 1", "Examen Interno 2"),
+        col = c("#4D96FF", "#6BCB77"),
+        main = "Comparación de Exámenes Internos",
+        ylab = "Calificación (0-100)",
+        border = "darkblue")
+abline(h = mean(datos$Examen_Interno_1), col = "red", lty = 2)
+
+# Estadísticas comparativas
+cat("=== EXAMEN INTERNO 1 ===\n")
+cat("Media:", round(mean(datos$Examen_Interno_1), 2), "\n")
+cat("Mediana:", round(median(datos$Examen_Interno_1), 2), "\n")
+cat("Desv. Est.:", round(sd(datos$Examen_Interno_1), 2), "\n\n")
+
+cat("=== EXAMEN INTERNO 2 ===\n")
+cat("Media:", round(mean(datos$Examen_Interno_2), 2), "\n")
+cat("Mediana:", round(median(datos$Examen_Interno_2), 2), "\n")
+cat("Desv. Est.:", round(sd(datos$Examen_Interno_2), 2), "\n")
+```
+
+**Interpretación del Boxplot:**
+- **Línea central**: Mediana (divide datos en dos mitades)
+- **Caja**: Contiene el 50% central de los datos (Q1 a Q3)
+- **Bigotes**: Valores mínimo y máximo dentro del rango
+- **Puntos**: Valores atípicos (outliers)
+
+## **ACTIVIDAD 9: Comparación de Exámenes**
+1. Examen con mediana más alta: **Examen Interno 1 (68.51)**
+2. Examen con mayor dispersión: **Examen Interno 2 (Desv. Est.: 12.18)**
+3. ¿Existen valores atípicos?: **Sí, en ambos exámenes**
+
+---
+
+## 6.4 Gráfico de Violín: Nota Final por Asistencia
+```{r violin_asistencia, fig.cap="Distribución de nota final según nivel de asistencia"}
+ggplot(datos, aes(x = Nivel_Asistencia, y = Nota_Final, fill = Nivel_Asistencia)) +
+  geom_violin(trim = FALSE, alpha = 0.7) +
+  geom_boxplot(width = 0.15, fill = "white") +
+  scale_fill_manual(values = c("#FF6B6B", "#FFA94D", "#6BCB77", "#4D96FF")) +
+  labs(title = "Distribución de Nota Final por Nivel de Asistencia",
+       x = "Nivel de Asistencia", y = "Nota del Examen Final") +
+  theme_minimal() +
+  theme(legend.position = "none")
+```
+
+**Interpretación:** El ancho del violín muestra la densidad de datos. Se observa que mayor asistencia se asocia con notas más altas y distribuciones más concentradas.
+
+## **ACTIVIDAD 10: Análisis del Gráfico de Violín**
+1. Nivel con notas más altas: **Excelente**
+2. Diferencias en las distribuciones: **Sí, a medida que aumenta la asistencia, las notas mejoran y la dispersión disminuye**
+
+---
+
+# 7. Análisis de Normalidad: Nota Final
+
+## 7.1 Histograma con Curva Normal
+```{r histograma_normalidad, fig.cap="Histograma de densidad con curva normal teórica"}
+hist(datos$Nota_Final, breaks = 20, col = "#4D96FF", border = "white",
+     main = "Histograma de Nota Final", xlab = "Nota del Examen Final",
+     ylab = "Densidad", freq = FALSE)
+
+curve(dnorm(x, mean = mean(datos$Nota_Final), sd = sd(datos$Nota_Final)),
+      add = TRUE, col = "red", lwd = 2)
+
+legend("topright", legend = "Curva Normal", col = "red", lwd = 2)
+```
+
+**Interpretación:** Si las barras siguen la curva roja, los datos se aproximan a normalidad. La forma debe ser simétrica y acampanada.
+
+## **ACTIVIDAD 11: Evaluación Visual**
+1. ¿Tiene forma de campana?: **Aproximadamente**
+2. ¿Es simétrica o sesgada?: **Aproximadamente simétrica con ligeras desviaciones**
+
+---
+
+## 7.2 Gráfico Q-Q
+```{r qqplot, fig.cap="Gráfico Q-Q para evaluar normalidad"}
+qqnorm(datos$Nota_Final, main = "Gráfico Q-Q: Nota Final",
+       xlab = "Cuantiles Teóricos", ylab = "Cuantiles de los Datos",
+       col = "#4D96FF", pch = 19, cex = 0.6)
+qqline(datos$Nota_Final, col = "red", lwd = 2)
+```
+
+**Interpretación:** Si los puntos siguen la línea roja, los datos son normales. Desviaciones en los extremos indican colas pesadas o ligeras.
+
+## **ACTIVIDAD 12: Evaluación del Q-Q Plot**
+- ¿Los puntos siguen la línea?: **Sí, en la parte central**
+- ¿Desviaciones en extremos?: **Sí, en ambas colas**
+
+---
+
+## 7.3 Pruebas Estadísticas de Normalidad
+```{r pruebas_normalidad}
+# Prueba de Shapiro-Wilk
+shapiro_test <- shapiro.test(datos$Nota_Final)
+cat("=== PRUEBA DE SHAPIRO-WILK ===\n")
+cat("Estadístico W:", round(shapiro_test$statistic, 4), "\n")
+cat("Valor p:", format(shapiro_test$p.value, scientific = TRUE), "\n")
+if (shapiro_test$p.value > 0.05) {
+  cat("Conclusión: Los datos SON NORMALES (p > 0.05)\n\n")
+} else {
+  cat("Conclusión: Los datos NO SON NORMALES (p <= 0.05)\n\n")
+}
+
+# Prueba de Kolmogorov-Smirnov
+datos_std <- (datos$Nota_Final - mean(datos$Nota_Final)) / sd(datos$Nota_Final)
+ks_test <- ks.test(datos_std, "pnorm")
+cat("=== PRUEBA DE KOLMOGOROV-SMIRNOV ===\n")
+cat("Estadístico D:", round(ks_test$statistic, 4), "\n")
+cat("Valor p:", format(ks_test$p.value, scientific = TRUE), "\n")
+if (ks_test$p.value > 0.05) {
+  cat("Conclusión: Los datos SON NORMALES (p > 0.05)\n")
+} else {
+  cat("Conclusión: Los datos NO SON NORMALES (p <= 0.05)\n")
+}
+```
+
+**Criterio:** Si p > 0.05, no se rechaza normalidad. Si p <= 0.05, los datos NO son normales.
+
+## **ACTIVIDAD 13: Conclusión sobre Normalidad**
+- Shapiro-Wilk p-valor: **< 2.2e-16** → **NO son normales**
+- Kolmogorov-Smirnov p-valor: **< 2.2e-16** → **NO son normales**
+- **Conclusión final: Los datos NO siguen distribución normal**
+
+---
+
+# 8. Visualizaciones Avanzadas y Correlación
+
+## 8.1 Mapa de Calor de Correlaciones
+```{r matriz_correlacion}
+# Seleccionar variables numéricas
+vars_numericas <- datos[, c("Asistencia", "Examen_Interno_1", "Examen_Interno_2", 
+                             "Promedio_Tareas", "Horas_Estudio", "Nota_Final")]
+
+# Calcular matriz de correlación
+matriz_cor <- cor(vars_numericas)
+cat("=== MATRIZ DE CORRELACIÓN ===\n")
+print(round(matriz_cor, 2))
+```
+```{r heatmap_corrplot, fig.cap="Mapa de calor de correlaciones entre variables académicas", fig.width=10, fig.height=8}
+corrplot(matriz_cor, method = "color", type = "upper",
+         addCoef.col = "black", number.cex = 0.7,
+         tl.col = "black", tl.srt = 45,
+         col = colorRampPalette(c("#FF6B6B", "white", "#4D96FF"))(100),
+         title = "Mapa de Calor - Correlaciones",
+         mar = c(0, 0, 2, 0))
+```
+```{r heatmap_ggplot, fig.cap="Matriz de correlación con valores numéricos", fig.width=10, fig.height=8}
+matriz_largo <- melt(matriz_cor)
+colnames(matriz_largo) <- c("Variable1", "Variable2", "Correlacion")
+
+ggplot(matriz_largo, aes(x = Variable1, y = Variable2, fill = Correlacion)) +
+  geom_tile(color = "white") +
+  geom_text(aes(label = round(Correlacion, 2)), size = 3) +
+  scale_fill_gradient2(low = "#FF6B6B", mid = "white", high = "#4D96FF", 
+                       midpoint = 0, limit = c(-1, 1)) +
+  labs(title = "Matriz de Correlación - Variables Académicas", x = "", y = "") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+**Interpretación del Mapa de Calor:**
+- **Azul intenso (+1)**: Correlación positiva fuerte
+- **Blanco (0)**: Sin correlación
+- **Rojo (-1)**: Correlación negativa fuerte
+
+## **ACTIVIDAD 14: Análisis del Mapa de Calor**
+1. Variables con correlación más fuerte: **Asistencia y Nota_Final (r = 0.73)**
+2. ¿Existe correlación negativa?: **No, todas son positivas**
+3. Variable más correlacionada con Nota Final: **Asistencia (r = 0.73)**
+
+---
+
+## 8.2 Gráfico de Violín: Examen Interno 1 por Rendimiento
+```{r violin_rendimiento, fig.cap="Distribución del Examen Interno 1 por rendimiento final", fig.width=10}
+ggplot(datos, aes(x = Rendimiento, y = Examen_Interno_1, fill = Rendimiento)) +
+  geom_violin(trim = FALSE, alpha = 0.7) +
+  geom_boxplot(width = 0.1, fill = "white") +
+  scale_fill_manual(values = c("#FF6B6B", "#FFA94D", "#FFD93D", "#6BCB77", "#4D96FF")) +
+  labs(title = "Distribución de Examen Interno 1 por Rendimiento Final",
+       x = "Categoría de Rendimiento", y = "Nota Examen Interno 1") +
+  theme_minimal() +
+  theme(legend.position = "none", axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+---
+
+# 9. Análisis de Correlación
+
+## 9.1 Gráfico de Dispersión
+```{r dispersion_asistencia, fig.cap="Relación lineal entre asistencia y nota final"}
+plot(datos$Asistencia, datos$Nota_Final,
+     main = "Relación entre Asistencia y Nota Final",
+     xlab = "Porcentaje de Asistencia", ylab = "Nota del Examen Final",
+     col = "#4D96FF", pch = 19, cex = 0.7)
+abline(lm(Nota_Final ~ Asistencia, data = datos), col = "red", lwd = 2)
+```
+
+**Interpretación:** Cada punto es un estudiante. La línea roja muestra la tendencia: a mayor asistencia, mayor nota final.
+
+---
+
+## 9.2 Coeficiente de Correlación de Pearson
+```{r correlacion_pearson}
+correlacion <- cor(datos$Asistencia, datos$Nota_Final)
+cat("Coeficiente de correlación (r):", round(correlacion, 4), "\n")
+
+prueba_cor <- cor.test(datos$Asistencia, datos$Nota_Final)
+cat("Valor p:", format(prueba_cor$p.value, scientific = TRUE), "\n")
+cat("Intervalo de confianza 95%: [", round(prueba_cor$conf.int[1], 4), ",", 
+    round(prueba_cor$conf.int[2], 4), "]\n")
+
+if (prueba_cor$p.value < 0.05) {
+  cat("\nLa correlación ES estadísticamente significativa (p < 0.05)\n")
+} else {
+  cat("\nLa correlación NO es significativa\n")
+}
+```
+
+**Interpretación de r:**
+- r = 0.73 indica correlación positiva fuerte
+- A mayor asistencia, mayor nota final
+- La relación es estadísticamente significativa
+
+## **ACTIVIDAD 15: Análisis de Correlación**
+- Coeficiente r = **0.7256**
+- Valor p = **< 2.2e-16** (prácticamente cero)
+- Tipo de correlación: **Fuerte positiva**
+- ¿Es significativa?: **Sí (p < 0.05)**
+
+---
+
+# 10. Regresión Lineal Simple
+
+## 10.1 Crear el Modelo
+```{r modelo_regresion}
+modelo <- lm(Nota_Final ~ Asistencia, data = datos)
+summary(modelo)
+```
+
+---
+
+## 10.2 Interpretar Resultados
+```{r interpretar_modelo}
+intercepto <- coef(modelo)[1]
+pendiente <- coef(modelo)[2]
+r_cuadrado <- summary(modelo)$r.squared
+
+cat("=== ECUACIÓN DEL MODELO ===\n")
+cat("Nota_Final =", round(intercepto, 2), "+", round(pendiente, 2), "* Asistencia\n\n")
+
+cat("=== BONDAD DE AJUSTE ===\n")
+cat("R cuadrado (R^2):", round(r_cuadrado, 4), "\n")
+cat("La Asistencia explica el", round(r_cuadrado * 100, 1), 
+    "% de la variabilidad en la Nota Final\n")
+```
+
+**Interpretación:**
+- **Intercepto (30.67)**: Nota predicha con 0% de asistencia (teórico)
+- **Pendiente (0.49)**: Por cada 1% adicional de asistencia, la nota aumenta 0.49 puntos
+- **R² (0.2882)**: El modelo explica el 28.8% de la varianza en las notas
+
+## **ACTIVIDAD 16: Ecuación del Modelo**
+- Ecuación: **Nota Final = 30.67 + 0.49 × Asistencia**
+- R cuadrado: **0.2882**
+- Interpretación: **La asistencia explica el 28.8% de la variabilidad en la nota final**
+
+---
+
+## 10.3 Visualizar el Modelo
+```{r visualizar_regresion, fig.cap="Modelo de regresión lineal: Nota Final vs Asistencia"}
+ggplot(datos, aes(x = Asistencia, y = Nota_Final)) +
+  geom_point(color = "#4D96FF", alpha = 0.5) +
+  geom_smooth(method = "lm", color = "red", se = TRUE) +
+  labs(title = "Regresión Lineal: Nota Final vs Asistencia",
+       subtitle = paste("R^2 =", round(r_cuadrado, 4)),
+       x = "Porcentaje de Asistencia", y = "Nota del Examen Final") +
+  theme_minimal()
+```
+
+---
+
+## 10.4 Realizar Predicciones
+```{r predicciones}
+# Predicciones para diferentes niveles de asistencia
+nuevos_datos <- data.frame(Asistencia = c(60, 70, 80, 90, 100))
+predicciones <- predict(modelo, newdata = nuevos_datos)
+
+cat("=== PREDICCIONES ===\n")
+for (i in 1:5) {
+  cat("Si la asistencia es", nuevos_datos$Asistencia[i], 
+      "% -> Nota predicha:", round(predicciones[i], 1), "\n")
+}
+
+# Predicción personalizada para 85%
+cat("\n=== PREDICCIÓN PARA 85% DE ASISTENCIA ===\n")
+mi_prediccion <- data.frame(Asistencia = 85)
+resultado <- predict(modelo, newdata = mi_prediccion)
+cat("Nota predicha:", round(resultado, 1), "\n")
+```
+
+## **ACTIVIDAD 17: Predicción Personalizada**
+Si un estudiante tiene 85% de asistencia:
+- **Nota Final predicha = 72.3**
+
+---
+
+# 11. Actividades de Cierre - Reflexión Final
+
+## **ACTIVIDAD 18: Preguntas de Síntesis**
+
+### 1. ¿Cuál es el promedio de la Nota Final de todos los estudiantes?
+**Respuesta: 68.37**
+
+### 2. ¿Los datos de Nota Final siguen una distribución normal? Justifique.
+**Respuesta: No, los datos NO siguen una distribución normal.**
+
+**Justificación:**
+- Las pruebas de Shapiro-Wilk y Kolmogorov-Smirnov rechazan la normalidad (p < 2.2e-16)
+- El gráfico Q-Q muestra desviaciones en las colas
+- Aunque visualmente el histograma se aproxima a una forma acampanada, estadísticamente no cumple con los supuestos de normalidad
+
+### 3. ¿Existe una relación significativa entre la Asistencia y la Nota Final?
+**Respuesta: Sí, existe una relación positiva fuerte y estadísticamente significativa.**
+
+**Evidencia:**
+- Coeficiente de correlación: r = 0.73 (correlación fuerte)
+- Valor p < 0.05 (estadísticamente significativo)
+- El gráfico de dispersión muestra una tendencia lineal clara
+
+### 4. Según el modelo, ¿cuánto aumenta la nota final por cada punto porcentual adicional de asistencia?
+**Respuesta: La nota final aumenta 0.49 puntos por cada 1% adicional de asistencia.**
+
+### 5. ¿Qué recomendaciones daría a un estudiante que desea mejorar su nota final?
+**Respuestas sugeridas:**
+
+1. **Mejorar la asistencia**: Es el factor más influyente (correlación 0.73). Asistir regularmente a clases aumenta significativamente las probabilidades de obtener mejores notas.
+
+2. **Ser consistente en ambos exámenes internos**: Los estudiantes con buen rendimiento en exámenes internos tienden a obtener mejores notas finales.
+
+3. **Mantener un buen promedio en tareas**: Las tareas también muestran correlación positiva con la nota final.
+
+4. **Dedicar tiempo al estudio**: Aunque la correlación con horas de estudio es menor, sigue siendo un factor positivo.
+
+5. **Apuntar a asistencia "Excelente" (>90%)**: Los datos muestran que estudiantes con este nivel tienen distribuciones de notas significativamente más altas.
+
+---
+
+# 12. Resumen de Funciones Aprendidas
+
+## Funciones de R utilizadas en el taller:
+
+1. **Importación**: `read.csv()`
+2. **Exploración**: `head()`, `tail()`, `str()`, `summary()`, `names()`
+3. **Estadística descriptiva**: `mean()`, `median()`, `sd()`, `var()`, `quantile()`, `table()`
+4. **Limpieza**: `colnames()`, `is.na()`, `colSums()`
+5. **Categorización**: `cut()`
+6. **Visualización básica**: `pie()`, `barplot()`, `boxplot()`, `hist()`, `plot()`
+7. **Normalidad**: `qqnorm()`, `qqline()`, `shapiro.test()`, `ks.test()`, `curve()`, `dnorm()`
+8. **Correlación**: `cor()`
